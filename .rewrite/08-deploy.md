@@ -24,8 +24,9 @@ assets committed (`public/build`), nothing built on the server.
 - [ ] `/usr/sbin/sendmail` exists on the server (`ls -l /usr/sbin/sendmail`).
 - [ ] Leftovers confirmed unused outside the repo (`04` #6):
       `public/js/`, root `public/mix-manifest.json`,
-      `public/assets/js/{fancybox,modernizr}.js`, `composer.phar`,
-      `config/cors.php`.
+      `public/assets/js/{fancybox,modernizr}.js`, `config/cors.php`.
+      `composer.phar` is gone (2026-12-02): the pull deletes it on the
+      server, so `composer install` must use the server's own `composer`.
 - [ ] Tell the editors: saving a text in the new editor (Tiptap) tidies
       its stored HTML (`04` #3). The visible text does not change.
 - [ ] Tell them: login, logout and password reset look slightly different
@@ -186,7 +187,9 @@ mail account. `config/mail.php`:
   `public/assets/js/app.js`, `public/mix-manifest.json`. The admin fonts in
   `public/assets/css/cms/fonts` stay (the new admin uses them)
 - Still there, to decide (`04` #6): `public/js/`, `public/assets/js/
-  {fancybox,modernizr}.js`, `composer.phar` — nothing in the repo uses them
+  {fancybox,modernizr}.js` — nothing in the repo uses them
+- `composer.phar` is deleted (removed from the repo 2026-12-02); run
+  `composer install` with the server's own `composer`
 - `storage/app/.glide-cache/` is created on the first image request
 - `public/robots.txt` is no longer in git (SEO, 2026-10-21): the pull
   deletes it, `composer install` writes it again (`php artisan seo:robots`,
