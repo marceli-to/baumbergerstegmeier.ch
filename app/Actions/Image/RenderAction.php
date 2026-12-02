@@ -27,11 +27,28 @@ class RenderAction
   {
     $fallback = $this->sourceFormat($filename);
     $format = in_array($params['fm'] ?? null, ImageSupport::modernFormats(), true) ? $params['fm'] : $fallback;
-    $image = $this->render($filename, $params, $format);
 
-    if ($image === null && $format !== $fallback)
+    if ($format === $fallback)
     {
-      Log::warning("Broken {$format} rendition of {$filename}, served as {$fallback}", $params);
+      return [$this->render($filename, $params, $format), $format, false];
+    }
+
+    // A modern format may come out broken, or its encoder may throw (Imagick
+    // on staging threw for some large AVIFs): serve the upload's own format
+    try
+    {
+      $image = $this->render($filename, $params, $format);
+      $problem = 'Broken';
+    }
+    catch (\Throwable $e)
+    {
+      $image = null;
+      $problem = 'Failed (' . $e->getMessage() . ')';
+    }
+
+    if ($image === null)
+    {
+      Log::warning("{$problem} {$format} rendition of {$filename}, served as {$fallback}", $params);
       return [$this->render($filename, $params, $fallback), $fallback, true];
     }
 

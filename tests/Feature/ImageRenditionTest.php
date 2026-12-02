@@ -120,6 +120,29 @@ class ImageRenditionTest extends TestCase
         $this->get("/img/crop/{$name}/1200/0,0,0,0?fm=gif")->assertNotFound();
     }
 
+    public function testAModernFormatWhoseEncoderThrowsFallsBackToTheUploadsFormat()
+    {
+        $name = $this->upload(1200, 800);
+        $format = \App\Support\ImageSupport::modernFormats()[0] ?? $this->markTestSkipped('No modern format here');
+
+        // The real server, but encoding the modern format throws (as Imagick did on staging)
+        $server = \Mockery::mock(Glide::server())->makePartial();
+        $server->shouldReceive('makeImage')->andReturnUsing(function ($path, $params) use ($format) {
+            if ($params['fm'] === $format) {
+                throw new \ImagickException('unable to encode');
+            }
+            return Glide::server()->makeImage($path, $params);
+        });
+
+        \Illuminate\Support\Facades\Log::spy();
+        [$image, $served, $fellBack] = (new \App\Actions\Image\RenderAction($server))->execute($name, ['w' => 600, 'fm' => $format]);
+
+        $this->assertSame('jpg', $served);
+        $this->assertTrue($fellBack);
+        $this->assertSame(IMAGETYPE_JPEG, getimagesizefromstring($image)[2]);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn($message) => str_contains($message, 'unable to encode'));
+    }
+
     public function testCmykBecomesSrgb()
     {
         $name = $this->upload(800, 600);
