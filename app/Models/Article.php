@@ -4,6 +4,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Article extends Model
 {
+  use \App\Models\Concerns\DeletesUploads;
+
   /**
    * The attributes that are mass assignable.
    *

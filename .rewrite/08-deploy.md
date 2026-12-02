@@ -224,6 +224,13 @@ Google Sans from Google Fonts.
    doubles as the check after the deploy.
 7. Delete `storage/app/public/cache/` (image-cache renditions, replaced by
    Glide in `storage/app/.glide-cache`).
+8. Optional, any time later: `php artisan images:prune` reports uploads
+   nothing shows (images uploaded in a form that was never saved, rows
+   whose entry is gone, files without a row), `--force` deletes them (row
+   soft-deleted, file and image cache removed). On the data of 2 Dec: 122
+   owner-less images (258 MB) and 17 stray files from 2023 (1.4 MB); none
+   referenced by a teaser, landing place or text. Only uploads older than
+   24 h (`--hours=`), so nobody's open form is touched.
 
 ## After deploy: check
 

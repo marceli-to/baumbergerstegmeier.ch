@@ -5,6 +5,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Award extends Base
 {
+  use \App\Models\Concerns\DeletesUploads;
+
 
   protected $casts = [
     'year' => 'integer',

@@ -5,6 +5,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Contact extends Base
 {
+  use \App\Models\Concerns\DeletesUploads;
+
   protected $table = 'contact';
 
   /**

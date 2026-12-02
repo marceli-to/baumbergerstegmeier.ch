@@ -5,6 +5,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Team extends Base
 {
+  use \App\Models\Concerns\DeletesUploads;
+
   /**
    * The attributes that are mass assignable.
    *

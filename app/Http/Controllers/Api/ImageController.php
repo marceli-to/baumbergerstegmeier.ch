@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
 use App\Support\Glide;
 use App\Http\Controllers\Controller;
+use App\Support\Uploads;
 use Illuminate\Http\Request;
 
 class ImageController extends Controller
@@ -208,22 +209,18 @@ class ImageController extends Controller
   
   public function destroy($image)
   {
-    // Delete from database
     $record = Image::where('name', '=', $image)->first();
-   
     if ($record)
     {
-      $record->delete();
+      Uploads::deleteImage($record);
+    }
+    else
+    {
+      // A file without its row: remove it anyway, as before
+      Uploads::deleteFromDisk($image);
+      Glide::forget($image);
     }
 
-    // Delete from storage
-    $directories = Storage::allDirectories('public');
-    foreach($directories as $d)
-    {
-      Storage::delete($d . '/'. $image);
-    }
-    Glide::forget($image);
-    
     return response()->json('successfully deleted');
   }
 

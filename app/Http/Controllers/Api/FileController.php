@@ -6,6 +6,7 @@ use App\Http\Resources\DataCollection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
 use App\Http\Controllers\Controller;
+use App\Support\Uploads;
 use Illuminate\Http\Request;
 
 class FileController extends Controller
@@ -112,21 +113,17 @@ class FileController extends Controller
   
   public function destroy($file)
   {
-    // Delete from database
     $record = File::where('name', '=', $file)->first();
-    
     if ($record)
     {
-      $record->delete();
+      Uploads::deleteFile($record);
+    }
+    else
+    {
+      // A file without its row: remove it anyway, as before
+      Uploads::deleteFromDisk($file);
     }
 
-    // Delete from storage
-    $directories = Storage::allDirectories('public');
-    foreach($directories as $d)
-    {
-      Storage::delete($d . '/'. $file);
-    }
-    
     return response()->json('successfully deleted');
   }
 
