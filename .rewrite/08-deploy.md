@@ -97,7 +97,18 @@ file (one more than before, all soft-deleted, none live). Every sitemap URL
 and all 4973 `/img/…` URLs answer 200, nothing new in the log. This is the
 data set for the staging site.
 
-## Staging for the client (planned 2026-11-26)
+## Staging for the client (planned 2026-11-26, set up 2026-12-02)
+
+Set up on `staging.baumbergerstegmeier.ch` with the 2 Dec data; details in
+`05-progress.md` ("Staging"). Learned there, for production:
+
+- CLI PHP on the account was 8.2: put `/usr/local/php84/bin` first in
+  `PATH` (`~/.bashrc`); Composer then runs on 8.4 too. The website's PHP
+  is set per site in the control panel.
+- `git pull` stops on a locally modified `public/robots.txt` (it leaves
+  git with this release): `git checkout -- public/robots.txt` first.
+- `images:warm --concurrency=2`: at 8, Hostpoint answered 503/500 for a
+  few large AVIFs.
 
 Sequence: fresh production dump + `storage/app/public` locally, full
 check there, then a staging site with that data for the client to go
@@ -216,7 +227,7 @@ Google Sans from Google Fonts.
    if not, `php artisan storage:link --force`.
 5. `php artisan optimize:clear && php artisan optimize` (must work: both
    `config:cache` and `route:cache`).
-6. Warm the image cache: `php artisan images:warm` (every sitemap page and
+6. Warm the image cache: `php artisan images:warm --concurrency=2` (every sitemap page and
    every `/img/…` URL on them, 8 at a time; `--url=` for another base than
    `APP_URL`, `--concurrency=`). Optional: without it each image renders on
    its first request (JPEG ~0.1 s, WebP ~0.25 s, AVIF ~0.3 s at 1600 px

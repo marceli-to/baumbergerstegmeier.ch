@@ -301,6 +301,46 @@ After oxid `d70cb04`.
 - Deleting a project still leaves its image rows and files (as every
   module always has); nothing shows them.
 
+## Staging (2026-12-02)
+
+- **Data:** production dump and `storage/app/public` of 2 Dec loaded
+  locally (`data:import-production --check`, all 200), then exported for
+  staging (local MySQL dump + tar of `storage/app/public`).
+- **Parity check** of the old admin (`master` before the merge) against
+  the new one: every route, API call, form field, list action, image/file
+  action and teaser builder has its counterpart. Not ported, on purpose:
+  the image "Vorschaubild" star (never enabled), the galleries/links/
+  videos/grid modules (no backend), email verification, `GET /logout`.
+- **Fixed:** the crop dialog reopens on the saved format (it always
+  started on Quer 3 × 2 and squeezed a Hoch crop); the home page leaves out
+  teasers of unpublished articles and projects; teasers can be inserted at
+  the top of a column or between others (all three builders; the column's
+  order is saved, no more position 999); deleting any entry with images
+  (article, award, profile, contact, job, publication, team, project)
+  deletes its images and files (`DeletesUploads`, `App\Support\Uploads`);
+  an AVIF/WebP whose encoder throws falls back to the JPEG/PNG instead of a
+  500.
+- **New commands:** `images:warm` (every sitemap page and image, renders
+  the Glide cache; `--concurrency=`), `images:prune` (reports, `--force`
+  deletes uploads nothing shows: 122 owner-less images, 258 MB, and 17
+  stray files on the 2 Dec data). `data:import-production --check` runs
+  `images:warm`.
+- **Merged** `rework/laravel-13-vue-3` into `master` (fast-forward) and
+  pushed; work continues on `master`. `composer.phar` removed from the repo.
+- **Staging server** (`~/www/staging.baumbergerstegmeier.ch`, Hostpoint):
+  CLI PHP switched to 8.4 (`/usr/local/php84/bin` first in `PATH` in
+  `~/.bashrc`; 8.1–8.6 are under `/usr/local/phpXX/bin`); Imagick and GD
+  WebP present; CLI limits 256M memory, 64M uploads. Pulled `master`
+  (the server's `public/robots.txt` change had to be discarded first).
+  `images:warm` with 8 at a time got 503/500 on four large AVIFs (server
+  load); with `--concurrency=2` all 96 pages and ~5000 images answer 200
+  in 93 s, nothing in the log.
+- **Next:** check the website PHP (control panel) is 8.4 and its upload
+  limits, `ls -l /usr/sbin/sendmail`, remove the `WIRETAP_*` lines from the
+  server `.env`s, `images:prune` on staging, the client goes through
+  staging; then the production deploy (`08-deploy.md`, "Order on the
+  server").
+
 ## Deploy notes
 
 Moved to `08-deploy.md` (2026-10-20). Add to it as the work lands.
