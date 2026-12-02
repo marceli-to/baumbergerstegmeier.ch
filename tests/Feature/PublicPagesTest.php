@@ -124,6 +124,16 @@ class PublicPagesTest extends TestCase
             ->assertSee('data-lightbox="gallery-haus-a"', false);
     }
 
+    public function testHomeShowsOnlyTeasersOfPublishedArticlesAndProjects()
+    {
+        $this->get('/')->assertSee('Neuigkeit')->assertSee('/projekte/gebaut/wohnen/haus-a"', false);
+
+        DB::table('articles')->update(['publish' => 0]);
+        DB::table('projects')->where('slug', 'haus-a')->update(['publish' => 0]);
+
+        $this->get('/')->assertOk()->assertDontSee('Neuigkeit')->assertDontSee('/projekte/gebaut/wohnen/haus-a"', false);
+    }
+
     public function testUnknownPagesAre404()
     {
         $this->get('/gibt-es-nicht')->assertNotFound();

@@ -50,7 +50,10 @@ class HomeController extends BaseController
 
   private function getTeasers()
   {
-    $query = Teaser::publish()->with('image', 'project', 'article.publishedImage')->where('type', 'home');
+    // Only teasers whose article or project is published too (and not deleted)
+    $query = Teaser::publish()->with('image', 'project', 'article.publishedImage')->where('type', 'home')
+      ->where(fn($q) => $q->whereNull('article_id')->orWhereHas('article', fn($a) => $a->where('publish', 1)))
+      ->where(fn($q) => $q->whereNull('project_id')->orWhereHas('project', fn($p) => $p->where('publish', 1)));
     $items = $query->orderBy('position')->get();
     $data = [];
     foreach($items as $item)
