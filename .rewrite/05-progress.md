@@ -328,8 +328,8 @@ After oxid `d70cb04`.
 - **Merged** `rework/laravel-13-vue-3` into `master` (fast-forward) and
   pushed; work continues on `master`. `composer.phar` removed from the repo.
 - **Staging server** (`~/www/staging.baumbergerstegmeier.ch`, Hostpoint):
-  CLI PHP switched to 8.4 (`/usr/local/php84/bin` first in `PATH` in
-  `~/.bashrc`; 8.1–8.6 are under `/usr/local/phpXX/bin`); Imagick and GD
+  CLI PHP switched to 8.4 (`/usr/local/php84/bin` first in `PATH`, in
+  `~/.bash_profile`: login shells don't read `~/.bashrc`; 8.1–8.6 are under `/usr/local/phpXX/bin`); Imagick and GD
   WebP present; CLI limits 256M memory, 64M uploads. Pulled `master`
   (the server's `public/robots.txt` change had to be discarded first).
   `images:warm` with 8 at a time got 503/500 on four large AVIFs (server

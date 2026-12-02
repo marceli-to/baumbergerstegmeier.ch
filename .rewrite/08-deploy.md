@@ -103,7 +103,9 @@ Set up on `staging.baumbergerstegmeier.ch` with the 2 Dec data; details in
 `05-progress.md` ("Staging"). Learned there, for production:
 
 - CLI PHP on the account was 8.2: put `/usr/local/php84/bin` first in
-  `PATH` (`~/.bashrc`); Composer then runs on 8.4 too. The website's PHP
+  `PATH` in `~/.bash_profile` (a login shell there doesn't read
+  `~/.bashrc`; a new session was back on 8.2 and artisan stopped at
+  Composer's platform check). Composer then runs on 8.4 too. The website's PHP
   is set per site in the control panel.
 - `git pull` stops on a locally modified `public/robots.txt` (it leaves
   git with this release): `git checkout -- public/robots.txt` first.
