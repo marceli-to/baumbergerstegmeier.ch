@@ -3,10 +3,8 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
 /**
@@ -15,7 +13,8 @@ use Illuminate\Support\Facades\Process;
  * (non-production) install, following the deploy order in
  * .rewrite/08-deploy.md: migrate if anything is pending, drop the old
  * image-cache renditions, start Glide from an empty cache. With --check it
- * then requests every sitemap URL and every /img/ URL on those pages.
+ * then runs images:warm (every sitemap URL and every /img/ URL on those
+ * pages, which also renders the image cache).
  *
  * Replaces the local database and storage/app/public without a backup.
  */
@@ -98,7 +97,7 @@ class ImportProduction extends Command
     $this->report();
 
     if ($this->option('check')) {
-      return $this->check();
+      return $this->call('images:warm');
     }
 
     return self::SUCCESS;
@@ -144,67 +143,5 @@ class ImportProduction extends Command
     foreach ($visible as $image) {
       $this->warn("Missing file of a live image: {$image->name} ({$image->imageable_type})");
     }
-  }
-
-  /**
-   * Every sitemap URL, then every /img/ URL on those pages, against APP_URL
-   * (the local certificate is not verified).
-   */
-  private function check(): int
-  {
-    $base = rtrim(config('app.url'), '/');
-    $http = fn() => Http::withoutVerifying()->timeout(120);
-    $logBefore = is_file($log = storage_path('logs/laravel.log')) ? filesize($log) : 0;
-
-    $sitemap = $http()->get("{$base}/sitemap.xml")->body();
-    preg_match_all('#<loc>([^<]+)</loc>#', $sitemap, $m);
-    $pages = array_map(fn($u) => $base . (parse_url($u, PHP_URL_PATH) ?? ''), $m[1]);
-
-    $failed = [];
-    $images = [];
-    $this->withProgressBar($pages, function ($url) use ($http, &$failed, &$images) {
-      $response = $http()->get($url);
-      if ($response->status() !== 200) {
-        $failed[] = "{$response->status()} {$url}";
-      }
-      // Relative (img, srcset) and absolute (og:image) URLs; not /assets/img/
-      preg_match_all('#(?<=["\s])(?:https?://[^/"\s]+)?(/img/[^"\s]+)#', $response->body(), $m);
-      foreach ($m[1] as $src) {
-        $images[html_entity_decode($src)] = true;
-      }
-    });
-    $this->newLine();
-    $this->components->info(count($pages) . ' pages, ' . count($images) . ' image URLs');
-
-    $bar = $this->output->createProgressBar(count($images));
-    foreach (array_chunk(array_keys($images), 8) as $chunk) {
-      $responses = Http::pool(fn(Pool $pool) => array_map(
-        fn($src) => $pool->as($src)->withoutVerifying()->timeout(120)->get($base . $src),
-        $chunk
-      ));
-      foreach ($responses as $src => $response) {
-        $status = $response instanceof \Throwable ? 'error' : $response->status();
-        if ($status !== 200) {
-          $failed[] = "{$status} {$src}";
-        }
-      }
-      $bar->advance(count($chunk));
-    }
-    $bar->finish();
-    $this->newLine(2);
-
-    $logGrew = is_file($log) && filesize($log) > $logBefore;
-
-    foreach ($failed as $line) {
-      $this->error($line);
-    }
-    if ($logGrew) {
-      $this->warn('storage/logs/laravel.log has new entries.');
-    }
-    if (!$failed && !$logGrew) {
-      $this->components->info('All pages and images answer 200, nothing new in the log.');
-    }
-
-    return $failed || $logGrew ? self::FAILURE : self::SUCCESS;
   }
 }

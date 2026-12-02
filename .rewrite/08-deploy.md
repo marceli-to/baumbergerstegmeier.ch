@@ -53,9 +53,9 @@ php artisan data:import-production --check
 It drops and reloads the local database, moves `_import/public` to
 `storage/app/public` (the `.sql` stays), runs pending migrations, deletes the old image cache
 and the Glide cache (deploy step 7), relinks `public/storage`, and reports the
-counts and any live image without a file. `--check` then requests every
-sitemap URL and every `/img/…` URL on those pages and fails on anything but
-200 or a new log entry. No backup is made; refused under
+counts and any live image without a file. `--check` then runs
+`images:warm`: every sitemap URL and every `/img/…` URL on those pages,
+failing on anything but 200 or a new log entry. No backup is made; refused under
 `APP_ENV=production`. `--force` skips the prompt.
 
 ## Second dry run (2026-11-27)
@@ -216,9 +216,12 @@ Google Sans from Google Fonts.
    if not, `php artisan storage:link --force`.
 5. `php artisan optimize:clear && php artisan optimize` (must work: both
    `config:cache` and `route:cache`).
-6. No warm-up command: each image renders on its first request (JPEG
-   ~0.1 s, WebP ~0.25 s, AVIF ~0.3 s at 1600 px locally), then comes from
-   the cache. Browse the main pages once after deploy if wanted.
+6. Warm the image cache: `php artisan images:warm` (every sitemap page and
+   every `/img/…` URL on them, 8 at a time; `--url=` for another base than
+   `APP_URL`, `--concurrency=`). Optional: without it each image renders on
+   its first request (JPEG ~0.1 s, WebP ~0.25 s, AVIF ~0.3 s at 1600 px
+   locally). It also fails on anything but 200 or a new log entry, so it
+   doubles as the check after the deploy.
 7. Delete `storage/app/public/cache/` (image-cache renditions, replaced by
    Glide in `storage/app/.glide-cache`).
 
