@@ -82,7 +82,7 @@ watch(() => props.image, async image => {
   if (!image) {
     return;
   }
-  ratio.value = props.formats[0]?.ratio ?? null;
+  ratio.value = savedFormat(image)?.ratio ?? props.formats[0]?.ratio ?? null;
   isLoading.value = true;
   try {
     src.value = await preloadImage(imageUrl(image, 'original'));
@@ -91,6 +91,25 @@ watch(() => props.image, async image => {
     isLoading.value = false;
   }
 });
+
+// Only the box is stored, not the format: reopen with the format whose ratio
+// the saved box has (a free crop if none is close), so the cropper doesn't
+// force the box into the first format
+function savedFormat(image) {
+  const w = Number(image.coords_w);
+  const h = Number(image.coords_h);
+  if (!(w > 0 && h > 0)) {
+    return null;
+  }
+  const saved = w / h;
+  const fixed = props.formats.filter(format => format.ratio);
+  const closest = fixed.reduce((best, format) =>
+    !best || Math.abs(Math.log(format.ratio / saved)) < Math.abs(Math.log(best.ratio / saved)) ? format : best, null);
+  if (closest && Math.abs(Math.log(closest.ratio / saved)) < 0.02) {
+    return closest;
+  }
+  return props.formats.find(format => !format.ratio) ?? closest;
+}
 
 function change({ coordinates }) {
   Object.assign(coords, { w: coordinates.width, h: coordinates.height, x: coordinates.left, y: coordinates.top });

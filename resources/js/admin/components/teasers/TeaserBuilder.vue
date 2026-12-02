@@ -14,10 +14,24 @@
           ghost-class="opacity-30"
           :data-column="index"
           :animation="150"
+          filter=".teaser-insert"
+          :prevent-on-filter="false"
+          @start="dragging = true"
           @end="moved"
         >
-          <template #item="{ element: item }">
-            <div class="cursor-grab active:cursor-grabbing">
+          <template #item="{ element: item, index: position }">
+            <div class="flex cursor-grab flex-col gap-8 active:cursor-grabbing">
+              <!-- Insert above this teaser -->
+              <div class="teaser-insert flex cursor-default gap-8" :class="{ invisible: dragging }">
+                <button type="button" :class="addClass" @click="picker = { type: 'image', column: index, position }">
+                  <PhImage :size="16" weight="light" />
+                  <span>{{ imageLabel }}</span>
+                </button>
+                <button v-if="type === 'home'" type="button" :class="addClass" @click="picker = { type: 'article', column: index, position }">
+                  <PhTextAlignLeft :size="16" weight="light" />
+                  <span>Artikel</span>
+                </button>
+              </div>
               <TeaserArticle v-if="item.article_id" :item="item" @toggle="toggle" @destroy="destroy" />
               <TeaserImage v-else :item="item" :project="type === 'landing' ? item.project?.title : null" @toggle="toggle" @destroy="destroy" />
             </div>
@@ -26,7 +40,7 @@
         <div class="flex gap-8">
           <button type="button" :class="addClass" @click="picker = { type: 'image', column: index }">
             <PhImage :size="16" weight="light" />
-            <span>{{ type === 'project' ? 'Bild' : 'Projekt' }}</span>
+            <span>{{ imageLabel }}</span>
           </button>
           <button v-if="type === 'home'" type="button" :class="addClass" @click="picker = { type: 'article', column: index }">
             <PhTextAlignLeft :size="16" weight="light" />
@@ -77,6 +91,8 @@ const props = defineProps({
 
 const addClass = 'flex flex-1 cursor-pointer items-center justify-center gap-8 rounded-md border border-dashed border-gray-300 px-12 py-10 text-xs text-gray-500 transition-colors hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900 dark:border-warm-600 dark:text-warm-400 dark:hover:border-warm-500 dark:hover:bg-warm-800 dark:hover:text-warm-100';
 
+const imageLabel = computed(() => props.type === 'project' ? 'Bild' : 'Projekt');
+
 // Landings have their own table and routes; home and project share the teasers
 const api = computed(() => {
   if (props.type === 'landing') {
@@ -96,8 +112,12 @@ const api = computed(() => {
 const isFetched = ref(false);
 const columns = ref([[], [], []]);
 
-// { type: 'image' | 'article', column }
+// { type: 'image' | 'article', column, position }: position is where the new
+// teaser goes in its column (none: at the end)
 const picker = ref(null);
+
+// The insert buttons are hidden (keeping their space) while a teaser is dragged
+const dragging = ref(false);
 
 // Images already shown as a teaser, marked in the picker
 const usedImages = computed(() => new Set(columns.value.flat().map(item => item.image_id).filter(Boolean)));
@@ -131,7 +151,7 @@ async function fetch() {
 
 // selection: { image_id, project_id } or { article_id }
 async function store(selection) {
-  const { column } = picker.value;
+  const { column, position } = picker.value;
   picker.value = null;
   const item = { column, ...selection };
   if (props.type === 'landing') {
@@ -142,7 +162,10 @@ async function store(selection) {
   }
   const response = await request(() => http.post(api.value.item, item), 'Daten gespeichert');
   if (response) {
-    columns.value[column].push(response.data[api.value.key]);
+    // The API puts it at the end; place it and save the column's order
+    const list = columns.value[column];
+    list.splice(position ?? list.length, 0, response.data[api.value.key]);
+    order(column, { quiet: true });
   }
 }
 
@@ -166,6 +189,7 @@ async function destroy(item) {
 // A teaser can be dragged within its column or into another one; both
 // columns are then saved
 function moved({ from, to, oldIndex, newIndex }) {
+  dragging.value = false;
   if (from === to && oldIndex === newIndex) {
     return;
   }
@@ -177,9 +201,12 @@ function moved({ from, to, oldIndex, newIndex }) {
 // { id, order }). Several drags are sent at once.
 const changed = new Set();
 let timer = null;
+let quiet = true;
 
-function order(column) {
+// quiet: no toast (after adding a teaser, which has its own)
+function order(column, { quiet: silent = false } = {}) {
   changed.add(column);
+  quiet = quiet && silent;
   clearTimeout(timer);
   timer = setTimeout(async () => {
     const items = [...changed].flatMap(index => columns.value[index].map((item, position) => {
@@ -188,9 +215,13 @@ function order(column) {
       return { id: item.id, position, column: index };
     }));
     changed.clear();
+    const silent = quiet;
+    quiet = true;
     try {
       await http.post(`${api.value.item}/order`, { items });
-      notify({ type: 'success', text: 'Reihenfolge angepasst' });
+      if (!silent) {
+        notify({ type: 'success', text: 'Reihenfolge angepasst' });
+      }
     }
     catch {
       // Notified by the http error handler
