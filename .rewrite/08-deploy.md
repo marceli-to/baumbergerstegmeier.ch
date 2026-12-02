@@ -87,6 +87,15 @@ before the deploy and `content.js <production> <local> /tmp/after` right
 after; `diff -r /tmp/before/a /tmp/after/a` is what the deploy changed in
 what the site says (expected: the same differences as above).
 
+## Third load, for staging (2026-12-02)
+
+Dump of 2 Dec 2026 08:19 and `storage/app/public` loaded with
+`data:import-production --check`: nothing pending (43 migrations), 137
+projects, 1228 image rows, 7 users (all verified), 178 image rows without a
+file (one more than before, all soft-deleted, none live). Every sitemap URL
+and all 4973 `/img/…` URLs answer 200, nothing new in the log. This is the
+data set for the staging site.
+
 ## Staging for the client (planned 2026-11-26)
 
 Sequence: fresh production dump + `storage/app/public` locally, full
