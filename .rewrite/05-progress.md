@@ -345,6 +345,21 @@ After oxid `d70cb04`.
   staging; then the production deploy (`08-deploy.md`, "Order on the
   server").
 
+## Go-live (2026-12-03)
+
+- **Live** on production with the data of 3 Dec (13:59), following
+  `08-deploy.md` ("Order on the server"); details and results there
+  ("Go-live"). All 96 pages and 4973 image URLs 200; what the site says
+  unchanged apart from the known differences.
+- **Mail:** the client's SPF (`-all`, DMARC `p=reject`) did not allow
+  Hostpoint, so the reset mail via sendmail was rejected. Added
+  `include:spf.mail.hostpoint.ch`; the reset mail arrives.
+- **Next:** look at the two 30 s timeouts in the production log (13:34,
+  13:36); admin edit/save and the reset link on production; decide on
+  `/projekte` (500 since 2023, e.g. redirect to the "gebaut" overview);
+  rotate the Slack log webhook; remove the unused `.env` keys; tell the
+  editors; `images:prune` later.
+
 ## Deploy notes
 
 Moved to `08-deploy.md` (2026-10-20). Add to it as the work lands.

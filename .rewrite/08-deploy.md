@@ -10,18 +10,20 @@ assets committed (`public/build`), nothing built on the server.
 
 ## Before go-live
 
-- [ ] The site's PHP is ≥ 8.3 for web **and** CLI (Hostpoint panel + the
+- [x] The site's PHP is ≥ 8.3 for web **and** CLI (Hostpoint panel + the
       `php` on the SSH path). Record Imagick/GD, WebP/AVIF,
       `upload_max_filesize`, `post_max_size`, `memory_limit` (`04` #1).
 - [x] Every user has `email_verified_at` set (production dump of
       2026-10-21: 7 users, none unverified). Email verification is
       removed with the own login (D5).
-- [ ] Mail sender `noreply@baumbergerstegmeier.ch` (already the local
-      `MAIL_FROM_ADDRESS`), so SPF covers Hostpoint (D11). Only the
+- [x] Mail sender `noreply@baumbergerstegmeier.ch` (already the local
+      `MAIL_FROM_ADDRESS`). SPF did **not** cover Hostpoint: the client's
+      mail runs on their own server, SPF `-all`, DMARC `p=reject`. Fixed at
+      go-live with `include:spf.mail.hostpoint.ch` (see "Go-live"). Only the
       admin password reset sends mail (below).
 - [ ] Optional: an SMTP account for that address. Without one,
       sendmail takes over.
-- [ ] `/usr/sbin/sendmail` exists on the server (`ls -l /usr/sbin/sendmail`).
+- [x] `/usr/sbin/sendmail` exists on the server (`ls -l /usr/sbin/sendmail`).
 - [ ] Leftovers confirmed unused outside the repo (`04` #6):
       `public/js/`, root `public/mix-manifest.json`,
       `public/assets/js/{fancybox,modernizr}.js`, `config/cors.php`.
@@ -31,6 +33,51 @@ assets committed (`public/build`), nothing built on the server.
       its stored HTML (`04` #3). The visible text does not change.
 - [ ] Tell them: login, logout and password reset look slightly different
       (own login with a background image); URLs stay the same.
+
+## Go-live (2026-12-03)
+
+Fresh dump (13:59) and `storage/app/public` loaded locally with
+`data:import-production --check`: 137 projects, 1228 image rows, 7 users
+(all verified), 43 migrations, nothing pending; all 96 pages and 4973
+`/img/…` URLs 200, nothing new in the log. `content.js` before the
+deploy: 85 pages identical, the 11 known differences.
+
+On the server, in the order below: CLI PHP 8.4.28 (already on PATH).
+`.env`: `CACHE_DRIVER` → `CACHE_STORE`, `MAIL_MAILER=failover` with no
+SMTP account (sendmail), `MAIL_FROM_ADDRESS=noreply@baumbergerstegmeier.ch`,
+`MAIL_FROM_NAME="Baumberger Stegmeier"`, `SESSION_SECURE_COOKIE=true`;
+`BS_*`, `WIRETAP_*`, `MAIL_DRIVER` and the `hundekot.ch` SMTP lines
+removed (`BROADCAST_DRIVER`, `REDIS_*`, `PUSHER_*`, `MIX_*`,
+`MAIL_ENCRYPTION` still there, unused). Working tree clean, `git pull`,
+`composer install` (Laravel 11.44 → 13.38, `robots.txt written for
+production`), nothing to migrate, `public/storage` link correct,
+`optimize` passes, old `cache/` removed, `images:warm --concurrency=2`:
+a few 503 (server load, as on staging), a second run all 200.
+
+`content.js` after: production before vs after differs only on home
+(random) and the two "Nächstes Projekt" pages; the Werkliste order is
+unchanged on production (the local difference is MySQL vs MariaDB tie
+order). `robots.txt`, `index, follow`, sitemap and `llms.txt` checked.
+
+**Mail:** sendmail on Hostpoint works (`/usr/sbin/sendmail` →
+`mailwrapper`, Exim relay `webout*.mail.hostpoint.ch`), but the first reset
+mail never arrived: `baumbergerstegmeier.ch` mail is on the client's own
+server (MX `mail.baumbergerstegmeier.ch`, 212.25.2.194), SPF ended in
+`-all` without Hostpoint, DMARC `p=reject`. The DNS (at Hostpoint) now reads
+`v=spf1 mx ip4:212.25.2.194/29 ip4:109.70.113.113/32
+ip4:109.70.113.114/32 include:spf.mail.hostpoint.ch -all`; the reset mail
+then arrived. The failover logs one `Transport "smtp://127.0.0.1:2525"
+failed` ERROR per mail (no SMTP configured): expected, not a fault.
+
+**Pre-existing:** `/projekte` answers 500 (route to
+`ProjectController::index`, removed in 2023, `7da988f`); nothing links to
+it, not in the sitemap. Old production did the same.
+
+**Open:** two `Maximum execution time of 30 seconds exceeded` in the log
+(13:34, 13:36 server time, during the deploy) not yet looked at; the admin
+checks below (edit/save, reset link) not reported back; rotate the Slack
+log webhook (it was pasted into a chat); `images:prune` any time; tell the
+editors (Tiptap, login look).
 
 ## Dry run with production data (2026-10-21)
 
