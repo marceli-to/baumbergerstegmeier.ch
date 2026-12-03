@@ -354,6 +354,10 @@ After oxid `d70cb04`.
 - **Mail:** the client's SPF (`-all`, DMARC `p=reject`) did not allow
   Hostpoint, so the reset mail via sendmail was rejected. Added
   `include:spf.mail.hostpoint.ch`; the reset mail arrives.
+- **Lighthouse:** the project page's close links (icon only) had no
+  accessible name ("Links must have discernible text", AI-agent
+  accessibility). `aria-label="Schliessen"` on all five; Lighthouse now
+  scores 100.
 - **Next:** look at the two 30 s timeouts in the production log (13:34,
   13:36); admin edit/save and the reset link on production; decide on
   `/projekte` (500 since 2023, e.g. redirect to the "gebaut" overview);
