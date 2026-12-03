@@ -13,12 +13,14 @@
 @if (rtrim(request()->headers->get('referer'), '/') == route('page.home'))
   <a 
     href="{{ route('page.home') }}" 
+    aria-label="Schliessen"
     class="hidden !md:block mb-3x">
     <x-icons.cross-sm />
   </a>
 @elseif (Str::startsWith(request()->headers->get('referer'), url('/werkliste')))
   <a 
     href="javascript:history.back()" 
+    aria-label="Schliessen"
     class="hidden !md:block mb-3x">
     <x-icons.cross-sm />
   </a>
@@ -26,12 +28,14 @@
   @if ($has_category)
   <a 
     href="{{ route('page.project.showLandingByCategory', ['state' => $state->slug, 'category' => $category->slug]) }}" 
+    aria-label="Schliessen"
     class="hidden !md:block mb-3x">
     <x-icons.cross-sm />
   </a>
   @else
   <a 
     href="{{ route('page.project.showLandingByState', ['state' => $state->slug]) }}" 
+    aria-label="Schliessen"
     class="hidden !md:block mb-3x">
     <x-icons.cross-sm />
   </a>
@@ -63,6 +67,7 @@
     <h3>{{ $has_category ? $category->description : $state->description }}</h3>
     <a 
       href="{{ request()->headers->get('referer') }}" 
+      aria-label="Schliessen"
       class="block md:hidden">
       <x-icons.cross-xs />
     </a>
